@@ -5050,7 +5050,6 @@
     }
 
     async function generateWebhookSecret() {
-      if (!confirm('Generate a new webhook secret? The old secret will stop working immediately.')) return;
       const btn = document.getElementById('generateWebhookSecretBtn');
       if (btn) btn.disabled = true;
       try {
