@@ -3082,6 +3082,44 @@
     .ypg-btn-downtime-alt:hover {
       opacity: 0.9;
     }
+    /* === Oneleven premium checkout design (blue + white) === */
+    :root{--ypg-blue:#1877f2;--ypg-blue-dark:#0f5fd0;--ypg-navy:#0a1f44;--ypg-header-gradient:linear-gradient(135deg,#1877f2 0%,#0f5fd0 60%,#0a4bb3 100%);--ypg-bg:#f0f4fb;--ypg-border:#dbe7f7;--ypg-border-light:#e8f0fc}
+    body{background:linear-gradient(160deg,#eaf2fe 0%,#f7faff 55%,#ffffff 100%)}
+    .ypg-wrapper{background:#fff;border:1px solid #dbe7f7}
+    @media(min-width:601px){body:not(.is-embedded) .ypg-wrapper{border-radius:24px;box-shadow:0 24px 70px rgba(24,119,242,.22),0 4px 18px rgba(10,31,68,.08)}}
+    .ypg-header{background:var(--ypg-header-gradient);color:#fff;padding-bottom:14px;box-shadow:0 8px 24px rgba(24,119,242,.28)}
+    .ypg-merchant-name{font-size:18px;font-weight:800;letter-spacing:-.3px;color:#fff}
+    .ypg-trusted-badge{color:#dbeafe;font-weight:600}
+    .ypg-merchant-avatar{background:#fff;color:#1877f2;border-radius:14px;box-shadow:0 6px 16px rgba(0,0,0,.18);font-weight:800}
+    .ypg-header-subbanner{background:rgba(255,255,255,.16);color:#fff;border-radius:999px;margin:10px 16px 2px;padding:7px 12px;font-weight:600;backdrop-filter:blur(4px)}
+    .ypg-page-title{font-size:21px;font-weight:800;letter-spacing:-.4px;color:#0a1f44}
+    .ypg-section-heading{font-size:14px;font-weight:700;color:#0a1f44}
+    .ypg-countdown-pill{background:#eaf2fe;color:#0f5fd0;border:1px solid #c7defc;border-radius:999px;padding:6px 12px;font-weight:800;font-variant-numeric:tabular-nums}
+    .ypg-qr-card-container{background:#fff;border:1.5px solid #dbe7f7;border-radius:20px;padding:20px 16px;box-shadow:0 12px 32px rgba(24,119,242,.12)}
+    .ypg-qr-image-box{background:#fff;border:1px solid #e8f0fc;border-radius:16px;padding:12px;box-shadow:inset 0 0 0 4px #f7faff}
+    .ypg-qr-prompt-title{font-size:15.5px;font-weight:700;color:#0a1f44;text-align:center}
+    .ypg-intent-btn{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:16px;background:linear-gradient(135deg,#1877f2,#0f5fd0);color:#fff;border-radius:16px;text-decoration:none;box-shadow:0 12px 28px rgba(24,119,242,.35);transition:transform .12s ease,box-shadow .12s ease}
+    .ypg-intent-btn:active{transform:scale(.98);box-shadow:0 6px 16px rgba(24,119,242,.3)}
+    .ypg-intent-btn-title{font-size:16.5px;font-weight:800;letter-spacing:-.2px}
+    .ypg-method-tab{border-radius:14px;border:1.5px solid #dbe7f7;background:#fff;font-weight:700;color:#334155;min-height:48px}
+    .ypg-method-tab.active{background:#eaf2fe;border-color:#1877f2;color:#0f5fd0;box-shadow:0 6px 16px rgba(24,119,242,.16)}
+    .ypg-sticky-footer{background:rgba(255,255,255,.96);border-top:1px solid #dbe7f7;backdrop-filter:blur(8px);box-shadow:0 -10px 30px rgba(10,31,68,.07)}
+    .ypg-bottom-price{font-size:26px;font-weight:800;letter-spacing:-.6px;color:#0a1f44;font-variant-numeric:tabular-nums}
+    .ypg-btn-continue{background:linear-gradient(135deg,#1877f2,#0f5fd0);color:#fff;border:none;border-radius:14px;min-height:52px;padding:0 20px;font-size:15px;font-weight:800;box-shadow:0 10px 24px rgba(24,119,242,.32)}
+    .ypg-legal-disclaimer{color:#64748b;font-size:11.5px;text-align:center}
+    .ypg-input-control{border:1.5px solid #dbe7f7;border-radius:14px;min-height:52px;font-size:16px;background:#fbfdff}
+    .ypg-input-control:focus{border-color:#1877f2;outline:none;box-shadow:0 0 0 4px rgba(24,119,242,.15);background:#fff}
+    .ypg-btn-auth-action{background:linear-gradient(135deg,#1877f2,#0f5fd0);color:#fff;border:none;border-radius:14px;min-height:52px;font-weight:800;box-shadow:0 10px 24px rgba(24,119,242,.3)}
+    .ypg-success-box{background:#fff;border:1.5px solid #dbe7f7;border-radius:22px;padding:30px 22px;box-shadow:0 16px 40px rgba(24,119,242,.14);text-align:center}
+    .ypg-success-circle{background:#e6f9f0;border:2px solid #b7ecd2}
+    .ypg-success-title{font-size:22px;font-weight:800;color:#0a1f44;letter-spacing:-.4px}
+    .ypg-success-amount{font-size:36px;font-weight:800;color:#1877f2;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+    .btn-return-merchant{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;background:linear-gradient(135deg,#1877f2,#0f5fd0);color:#fff;border-radius:14px;font-weight:800;text-decoration:none;box-shadow:0 10px 24px rgba(24,119,242,.3)}
+    .ypg-details-drawer{border-radius:20px 20px 0 0;border-top:1.5px solid #dbe7f7}
+    .ypg-details-row{padding:11px 0;border-bottom:1px solid #eef4fd;color:#475569}
+    .ypg-toast{background:#0a1f44;color:#fff;border-radius:999px;box-shadow:0 12px 30px rgba(10,31,68,.3)}
+    @media(max-width:600px){.ypg-qr-image-box{width:min(248px,72vw);height:min(248px,72vw)}.ypg-bottom-price{font-size:24px}}
+    @media print{body{background:#fff}.ypg-header,.ypg-sticky-footer,.ypg-method-selector-bar{display:none!important}.ypg-wrapper{box-shadow:none;border:none;max-width:100%}}
   </style>
 </head>
 
