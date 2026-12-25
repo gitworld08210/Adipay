@@ -151,6 +151,62 @@ export class CheckoutServer {
       const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
       const pathname = url.pathname;
 
+      // Landing page: GET /
+      if (pathname === '/') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+        res.end(`<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adipay — Payment Gateway</title>
+<style>
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1220;color:#e8eef7;display:flex;min-height:100vh;align-items:center;justify-content:center}
+  .card{text-align:center;padding:48px 32px;max-width:420px}
+  .logo{font-size:44px;font-weight:800;letter-spacing:-1px}
+  .logo span{color:#2f9e6e}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2f9e6e;margin-right:8px}
+  p{color:#9fb0c3;font-size:16px;line-height:1.5}
+  a.btn{display:inline-block;margin-top:20px;background:#2f9e6e;color:#fff;text-decoration:none;font-weight:600;padding:12px 28px;border-radius:10px}
+</style></head><body><div class="card">
+  <div class="logo">Adi<span>pay</span></div>
+  <p><span class="dot"></span>Payment gateway is running.</p>
+  <p>Checkout pages open from a payment link.</p>
+  <a class="btn" href="/admin">Open Admin Panel</a>
+</div></body></html>`);
+        return;
+      }
+
+      // Admin panel proxy: /admin and /admin/* -> Merchant Admin (6001).
+      // Admin-only API paths it serves itself also go there; the rest of
+      // /api/* keeps going to the Payment Core API below.
+      if (pathname === '/admin' || pathname.startsWith('/admin/') ||
+          pathname.startsWith('/api/services') || pathname === '/api/logs/stream' ||
+          pathname === '/api/admin/tickets') {
+        const adminPort = Number(process.env.MERCHANT_ADMIN_PORT || 6001);
+        const proxyReq = http.request({
+          hostname: '127.0.0.1',
+          port: adminPort,
+          path: req.url,
+          method: req.method,
+          headers: {
+            ...req.headers,
+            host: `localhost:${adminPort}`,
+            'x-forwarded-host': req.headers.host || '',
+            'x-forwarded-proto': req.headers['x-forwarded-proto'] || 'https'
+          }
+        }, (proxyRes) => {
+          res.writeHead(proxyRes.statusCode, proxyRes.headers);
+          proxyRes.pipe(res);
+        });
+        proxyReq.on('error', (err) => {
+          if (!res.headersSent) {
+            res.writeHead(502, { 'Content-Type': 'text/plain' });
+            res.end('Admin panel unavailable');
+          }
+        });
+        req.pipe(proxyReq);
+        return;
+      }
+
       // Health
       if (pathname === '/health') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
