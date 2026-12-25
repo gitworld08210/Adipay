@@ -65,7 +65,8 @@ export class CheckoutServer {
 
     let html = this.template;
 
-    const appName = state?.branding?.appName || 'YouPI PG';
+    const rawAppName = state?.branding?.appName || 'Oneleven';
+    const appName = /youpi|adipay/i.test(rawAppName) ? 'Oneleven' : rawAppName;
     const primaryColor = state?.branding?.primaryColor || '#0b63e5';
     const merchantName = state?.merchantName || 'Merchant Checkout';
     const orderId = state?.orderId || '';
@@ -141,7 +142,17 @@ export class CheckoutServer {
     html = html.replaceAll('{{PC_CARD_STYLE}}', pcCardStyle);
     html = html.replaceAll('{{DOWNTIME_ALT_BTN_DISPLAY}}', downtimeAltBtnDisplay);
     html = html.replaceAll('{{DOWNTIME_ALT_BTN_LABEL}}', downtimeAltBtnLabel);
-    html = html.replaceAll('{{INITIAL_STATE_JSON}}', JSON.stringify(state || {}).replaceAll('<', '\\u003c'));
+    const safeState = state ? JSON.parse(JSON.stringify(state)) : {};
+    if (safeState.branding && /youpi|adipay/i.test(safeState.branding.appName || '')) safeState.branding.appName = 'Oneleven';
+    html = html.replaceAll('{{INITIAL_STATE_JSON}}', JSON.stringify(safeState).replaceAll('<', '\\u003c'));
+    // Oneleven branding: user-facing names + logo (inline SVG of the Oneleven PG logo)
+    html = html.replaceAll('YOUPI PG', 'Oneleven').replaceAll('YouPI PG', 'Oneleven')
+      .replaceAll('YouPI\n          PG', 'Oneleven').replaceAll('New to YOUPI', 'New to Oneleven')
+      .replaceAll('by YouPI', 'by Oneleven');
+    const onelevenFavicon = '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2724%27 fill=%27%23000%27/%3E%3Cpolygon points=%2747,29 60,29 60,71 47,71 47,47 41,53 41,42%27 fill=%27%231783d3%27/%3E%3C/svg%3E">';
+    html = html.replace('</head>', onelevenFavicon + '</head>');
+    const onelevenLogoScript = '<script>(function(){var l=document.getElementById("splashBrandLogo");var sh=document.getElementById("splashDefaultShield");if(l){l.src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2724%27 fill=%27%23000%27/%3E%3Cpolygon points=%2747,29 60,29 60,71 47,71 47,47 41,53 41,42%27 fill=%27%231783d3%27/%3E%3C/svg%3E";l.style.display="block";if(sh)sh.style.display="none";}})();</' + 'script>';
+    html = html.replace('</body>', onelevenLogoScript + '</body>');
 
     return html;
   }
@@ -157,20 +168,27 @@ export class CheckoutServer {
         res.end(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Adipay — Payment Gateway</title>
+<title>Oneleven — Payments</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2724%27 fill=%27%23000%27/%3E%3Cpolygon points=%2747,29 60,29 60,71 47,71 47,47 41,53 41,42%27 fill=%27%231783d3%27/%3E%3C/svg%3E">
 <style>
-  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1220;color:#e8eef7;display:flex;min-height:100vh;align-items:center;justify-content:center}
-  .card{text-align:center;padding:48px 32px;max-width:420px}
-  .logo{font-size:44px;font-weight:800;letter-spacing:-1px}
-  .logo span{color:#2f9e6e}
-  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2f9e6e;margin-right:8px}
-  p{color:#9fb0c3;font-size:16px;line-height:1.5}
-  a.btn{display:inline-block;margin-top:20px;background:#2f9e6e;color:#fff;text-decoration:none;font-weight:600;padding:12px 28px;border-radius:10px}
+  *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#070b14;color:#eef4fb;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}
+  .card{text-align:center;max-width:440px;width:100%}
+  .logo{width:92px;height:92px;border-radius:24px;box-shadow:0 18px 50px rgba(23,131,211,.35)}
+  h1{font-size:46px;margin:20px 0 4px;letter-spacing:-1.5px}
+  .tag{color:#7db9e8;font-weight:700;letter-spacing:3px;font-size:12px;text-transform:uppercase}
+  p{color:#9fb0c3;font-size:16px;line-height:1.55}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2f9e6e;margin-right:8px}
+  a.btn{display:inline-block;margin-top:18px;background:#1783d3;color:#fff;text-decoration:none;font-weight:700;padding:13px 30px;border-radius:12px}
+  .features{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+  .features span{border:1px solid #1d2a3f;background:#0b1220;color:#c7d5e6;border-radius:999px;padding:7px 13px;font-size:13px}
 </style></head><body><div class="card">
-  <div class="logo">Adi<span>pay</span></div>
-  <p><span class="dot"></span>Payment gateway is running.</p>
-  <p>Checkout pages open from a payment link.</p>
+  <svg class="logo" viewBox="0 0 100 100" aria-label="Oneleven logo"><rect width="100" height="100" rx="24" fill="#000"/><polygon points="47,29 60,29 60,71 47,71 47,47 41,53 41,42" fill="#1783d3"/></svg>
+  <h1>Oneleven</h1>
+  <div class="tag">Payments</div>
+  <p>Accept UPI payments, verified automatically.</p>
+  <p><span class="dot"></span>Payment gateway is running. Checkout pages open from a payment link.</p>
   <a class="btn" href="/admin">Open Admin Panel</a>
+  <div class="features"><span>Instant UPI Checkout</span><span>Auto Verification</span><span>Merchant Dashboard</span></div>
 </div></body></html>`);
         return;
       }
