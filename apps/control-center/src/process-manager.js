@@ -99,6 +99,11 @@ export class ProcessManager extends EventEmitter {
       if (this.logs.length > this.maxLogs) {
         this.logs.shift();
       }
+      // Echo child output to the supervisor's own stdout/stderr so hosted
+      // log viewers (Railway/Render) show why a service crashed; the ring
+      // buffer alone is invisible outside the control-center dashboard.
+      const sink = stream === 'stderr' || stream === 'error' ? console.error : console.log;
+      sink(`[${serviceId}] ${entry.line}`);
       this.emit('log', entry);
     }
   }

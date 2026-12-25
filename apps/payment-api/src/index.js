@@ -485,17 +485,22 @@ export function startServer(port = null, customDb = null, options = {}) {
   const finalPort = port || Number(process.env.PAYMENT_API_PORT || 6100);
   const app = createPaymentApp(customDb, options);
 
-  // Fail closed: a production gateway must never start with missing/default secrets.
+  // Fail closed on owner/observer access, not on the whole gateway: with an
+  // incomplete security config the guard runs productionLocked (owner and
+  // observer routes answer 503, login/SSO cannot succeed), while public
+  // payment routes still require a valid PAYMENT_API_KEYS bearer key.
+  // Exiting here instead took the entire payment API down whenever owner
+  // access had not been configured yet (e.g. a fresh hosted deploy), with
+  // checkout/admin still up and no visible error in the host logs.
   const cfg = app.context.security.config;
   if (cfg.production && !cfg.ok) {
     console.error('\n================================================================');
-    console.error('SECURITY CONFIGURATION ERROR - refusing to start in production');
+    console.error('SECURITY CONFIGURATION INCOMPLETE - starting in locked mode');
+    console.error('Owner/admin and observer routes stay disabled (503) until fixed:');
     console.error('================================================================');
     for (const problem of cfg.problems) console.error(` - ${problem}`);
     console.error('Run `npm run admin:setup` and put the printed values in your environment.');
     console.error('================================================================\n');
-    app.destroy();
-    process.exit(1);
   }
 
   return new Promise(resolve => {
