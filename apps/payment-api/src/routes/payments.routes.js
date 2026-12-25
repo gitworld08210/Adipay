@@ -18,6 +18,8 @@ import { safeEqual } from '../security/crypto.js';
  */
 export function registerPaymentRoutes(server, ctx) {
   function resolveCheckoutBaseUrl(merchant) {
+    const publicBase = String(process.env.PUBLIC_CHECKOUT_BASE_URL || '').trim().replace(/\/+$/, '');
+    if (publicBase) return publicBase;
     if (merchant?.branding) {
       try {
         const urls = resolveRuntimeUrls(merchant.branding);
