@@ -972,6 +972,77 @@
       border-bottom: none;
       padding: 8px 12px;
     }
+
+    /* ===== Oneleven modern design layer (2026) ===== */
+    :root { --radius: 16px; --radius-sm: 12px; }
+    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+    body { font-size: 15px; line-height: 1.5; }
+    header { padding: .7rem 1.25rem; gap: .75rem; flex-wrap: wrap; background: color-mix(in srgb, var(--header-bg) 88%, transparent); }
+    .brand-title { font-size: 1.35rem; letter-spacing: -.03em; }
+    .brand-badge { border-radius: 999px; }
+    .header-quick-stats { gap: .5rem; }
+    .theme-mode-pill, .store-switch-badge, .live-pulse-badge { min-height: 36px; }
+    .main-nav-bar { padding: .55rem 1.25rem; gap: .45rem; scrollbar-width: none; background: color-mix(in srgb, var(--nav-bg) 92%, transparent); backdrop-filter: blur(12px); }
+    .main-nav-bar::-webkit-scrollbar, .sub-nav-bar::-webkit-scrollbar, .header-quick-stats::-webkit-scrollbar { display: none; }
+    .main-nav-btn { padding: .65rem 1.05rem; border: 1px solid transparent; border-radius: 999px; font-size: .9rem; flex: 0 0 auto; }
+    .main-nav-btn.active { border-color: var(--badge-info-border); border-bottom-color: var(--badge-info-border); }
+    .sub-nav-bar { padding: .6rem 1.25rem; scrollbar-width: none; }
+    .sub-nav-pill { min-height: 38px; padding: .5rem .95rem; flex: 0 0 auto; }
+    main { width: 100%; max-width: 1240px; margin: 0 auto; padding: 1.4rem 1.25rem 3rem; }
+    .card, .settings-group-box, .slot-card, .selling-mode-card { border-radius: var(--radius); box-shadow: var(--card-shadow); }
+    .card { padding: 1.35rem; margin-bottom: 1.1rem; }
+    .card-heading { font-size: 1.08rem; letter-spacing: -.01em; }
+    .card-subtext { line-height: 1.55; }
+    .kpi-row { gap: .9rem; }
+    .kpi-box { border-radius: var(--radius); padding: 1.1rem 1.2rem; box-shadow: var(--card-shadow); }
+    .kpi-value { letter-spacing: -.02em; }
+    .btn { min-height: 44px; padding: .65rem 1.15rem; border-radius: var(--radius-sm); font-weight: 700; }
+    .btn-primary { box-shadow: 0 6px 16px var(--primary-glow); }
+    input, select, textarea { min-height: 44px; border-radius: var(--radius-sm) !important; padding: .65rem .85rem !important; }
+    input:focus, select:focus, textarea:focus { outline: 3px solid var(--focus-ring); outline-offset: 0; }
+    label { line-height: 1.45; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .7rem .8rem; }
+    .badge { border-radius: 999px; }
+    .modal-box, .cashier-modal-card { border-radius: 20px; }
+    img, svg { max-width: 100%; }
+    @media (max-width: 900px) {
+      main { padding: 1rem .9rem 2.5rem; }
+      .card { padding: 1.1rem; }
+      div[style*="grid-template-columns:minmax(0, 1.4fr)"],
+      div[style*="grid-template-columns:2fr"],
+      div[style*="grid-template-columns:1.2fr"] { grid-template-columns: 1fr !important; }
+    }
+    @media (max-width: 640px) {
+      body { font-size: 14.5px; }
+      header { padding: .6rem .9rem; }
+      .brand-badge { display: none; }
+      .brand-title { font-size: 1.2rem; }
+      .header-quick-stats { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: .15rem; scrollbar-width: none; }
+      .header-quick-stats > * { flex: 0 0 auto; }
+      .main-nav-bar { top: 0; position: static; padding: .5rem .9rem; }
+      .main-nav-btn { padding: .6rem .85rem; font-size: .86rem; }
+      .sub-nav-bar { padding: .55rem .9rem; }
+      main { padding: .9rem .75rem 2.5rem; }
+      .card { padding: 1rem .9rem; border-radius: 14px; }
+      .card-header { flex-direction: column; align-items: stretch !important; gap: .75rem; }
+      .card-header .btn { width: 100%; }
+      .kpi-row { grid-template-columns: 1fr 1fr !important; gap: .65rem; }
+      .kpi-box { padding: .9rem; }
+      .kpi-value { font-size: 1.35rem !important; }
+      .queue-grid { grid-template-columns: 1fr !important; }
+      div[style*="grid-template-columns:1fr 1fr"],
+      div[style*="grid-template-columns: 1fr 1fr"],
+      div[style*="grid-template-columns:repeat(auto-fit, minmax(320px"],
+      div[style*="grid-template-columns: repeat(auto-fit, minmax(320px"],
+      div[style*="grid-template-columns:repeat(auto-fit, minmax(360px"] { grid-template-columns: 1fr !important; gap: 1rem !important; }
+      input, select, textarea { font-size: 16px !important; width: 100%; }
+      .btn { width: auto; }
+      table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .modal-box, .cashier-modal-card { width: calc(100vw - 1.5rem) !important; max-width: calc(100vw - 1.5rem) !important; }
+      .cashier-floating-dock { left: .75rem; right: .75rem; }
+      .terminal-container { font-size: .78rem; overflow-x: auto; }
+    }
   </style>
 </head>
 
