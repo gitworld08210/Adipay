@@ -72,16 +72,23 @@ export function loadSecurityConfig(env = process.env) {
 
   const ownerEmail = (env.ADMIN_EMAIL || '').trim().toLowerCase();
   const passwordHash = env.ADMIN_PASSWORD_HASH || '';
+  // Plain ADMIN_PASSWORD (set by the owner in the host's env panel) is also
+  // accepted; it is only ever compared timing-safe at login, never logged.
+  // ADMIN_PASSWORD_HASH wins when both are set. TOTP is optional: when
+  // ADMIN_TOTP_SECRET is set a code is required, otherwise password alone.
+  const plainPassword = env.ADMIN_PASSWORD || '';
   const totpSecret = env.ADMIN_TOTP_SECRET || '';
   const ssoUserIds = (env.ADMIN_SSO_USER_IDS || '').split(',').map(s => s.trim()).filter(Boolean);
   const supabaseUrl = (env.SUPABASE_URL || '').replace(/\/+$/, '');
 
-  const passwordLoginConfigured = Boolean(ownerEmail && passwordHash && totpSecret);
+  const passwordLoginConfigured = Boolean(ownerEmail && (passwordHash || plainPassword));
   const ssoConfigured = Boolean(supabaseUrl && ssoUserIds.length);
   if (!passwordLoginConfigured && !ssoConfigured) {
-    problems.push('Configure owner access: ADMIN_EMAIL + ADMIN_PASSWORD_HASH + ADMIN_TOTP_SECRET, and/or SUPABASE_URL + ADMIN_SSO_USER_IDS.');
+    problems.push('Configure owner access: ADMIN_EMAIL + ADMIN_PASSWORD (or ADMIN_PASSWORD_HASH), and/or SUPABASE_URL + ADMIN_SSO_USER_IDS.');
   }
   if (passwordHash && !passwordHash.startsWith('scrypt$')) problems.push('ADMIN_PASSWORD_HASH must be produced by `npm run admin:setup`.');
+  if (!passwordHash && plainPassword && plainPassword.length < 8) problems.push('ADMIN_PASSWORD must be at least 8 characters.');
+  if (!passwordHash && WEAK_VALUES.has(plainPassword)) problems.push('ADMIN_PASSWORD is a known default value.');
 
   const observerSecret = env.OBSERVER_INGEST_SECRET || '';
   if (observerSecret && observerSecret.length < 32) problems.push('OBSERVER_INGEST_SECRET must be at least 32 characters.');
@@ -94,6 +101,7 @@ export function loadSecurityConfig(env = process.env) {
     sessionSecret,
     ownerEmail,
     passwordHash,
+    plainPassword,
     totpSecret,
     ssoUserIds,
     supabaseUrl,
@@ -190,21 +198,28 @@ export class SecurityGuard {
       return { ok: false, status: 429, error: 'Too many attempts. Try again later.', retryAfterSec: Math.max(ipLimit.retryAfterSec, acctLimit.retryAfterSec) };
     }
     const cfg = this.config;
-    if (!cfg.ownerEmail || !cfg.passwordHash || !cfg.totpSecret) {
-      return { ok: false, status: 401, error: 'Invalid credentials.' };
+    if (!cfg.ownerEmail || (!cfg.passwordHash && !cfg.plainPassword)) {
+      return { ok: false, status: 401, error: 'Invalid email or password.' };
     }
     // Always evaluate every factor so response time does not reveal which failed.
     const emailOk = safeEqual(String(email || '').trim().toLowerCase(), cfg.ownerEmail);
-    const passOk = verifyPassword(password, cfg.passwordHash);
-    const step = verifyTotp(cfg.totpSecret, code, this.now());
-    const stepFresh = step !== null && !this.usedTotpSteps.has(step);
-    if (!(emailOk && passOk && stepFresh)) {
-      return { ok: false, status: 401, error: 'Invalid credentials.' };
+    const passOk = cfg.passwordHash
+      ? verifyPassword(password, cfg.passwordHash)
+      : safeEqual(String(password ?? ''), cfg.plainPassword);
+    // TOTP only when configured; password login works alone otherwise.
+    let step = null;
+    let totpOk = true;
+    if (cfg.totpSecret) {
+      step = verifyTotp(cfg.totpSecret, code, this.now());
+      totpOk = step !== null && !this.usedTotpSteps.has(step);
     }
-    this.usedTotpSteps.set(step, this.now() + 120_000);
+    if (!(emailOk && passOk && totpOk)) {
+      return { ok: false, status: 401, error: cfg.totpSecret ? 'Invalid email, password or 2FA code.' : 'Invalid email or password.' };
+    }
+    if (step !== null) this.usedTotpSteps.set(step, this.now() + 120_000);
     for (const [s, exp] of this.usedTotpSteps) if (exp <= this.now()) this.usedTotpSteps.delete(s);
     this.limiter.reset(`login:acct:${cfg.ownerEmail}`);
-    return { ok: true, session: this.sessions.create({ sub: cfg.ownerEmail, email: cfg.ownerEmail, method: 'password+totp' }) };
+    return { ok: true, session: this.sessions.create({ sub: cfg.ownerEmail, email: cfg.ownerEmail, method: cfg.totpSecret ? 'password+totp' : 'password' }) };
   }
 
   /**

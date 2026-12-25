@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -64,12 +65,12 @@ const PAGE_STYLE = `
 `;
 
 const LOGIN_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Adipay - Owner sign in</title><meta name="robots" content="noindex"><style>${PAGE_STYLE}</style></head><body><main>
-<h1>Owner sign in</h1><p class="sub">Adipay payments. Owner access only.</p>
+<title>Oneleven — Admin sign in</title><meta name="robots" content="noindex"><style>${PAGE_STYLE}</style></head><body><main>
+<h1>Admin sign in</h1><p class="sub">Oneleven Payments. Owner access only.</p>
 <form id="f" autocomplete="off">
 <label for="email">Email</label><input id="email" type="email" required autocomplete="username">
 <label for="password">Password</label><input id="password" type="password" required autocomplete="current-password">
-<label for="code">2FA code</label><input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder="6 digits">
+<label for="code">2FA code (only if enabled)</label><input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="Leave blank if not enabled">
 <button id="go" type="submit">Sign in</button><div id="err" class="err" role="alert"></div></form>
 <script>
 document.getElementById('f').addEventListener('submit', async function (e) {
@@ -88,7 +89,7 @@ document.getElementById('f').addEventListener('submit', async function (e) {
 </script></main></body></html>`;
 
 const SSO_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Adipay - Signing in</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><style>${PAGE_STYLE}</style></head><body><main>
+<title>Oneleven — Signing in</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><style>${PAGE_STYLE}</style></head><body><main>
 <h1>Signing you in...</h1><p class="sub" id="msg">Verifying your Oneleven admin session.</p><div id="err" class="err" role="alert"></div>
 <script>
 (async function () {
@@ -112,7 +113,7 @@ const SSO_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><me
  * unchanged HTML; only a sign-in gate and a sign-out button are added.
  *
  *   GET /admin         dashboard (redirects to /admin/login without a session)
- *   GET /admin/login   email + password + 2FA
+ *   GET /admin/login   email + password (2FA only when configured)
  *   GET /admin/sso     landing page for "Payments" clicked inside Oneleven admin
  */
 export function registerAdminUiRoutes(server, ctx) {
@@ -128,6 +129,34 @@ export function registerAdminUiRoutes(server, ctx) {
     const html = template.replaceAll('{{API_BASE_URL}}', '');
     return html.includes('</body>') ? html.replace('</body>', `${SESSION_GUARD}</body>`) : html + SESSION_GUARD;
   }
+
+
+  // Supervisor (control center) proxy. The guard classifies /api/services
+  // and /api/logs/ as owner-only, so these answer 401 without a session.
+  function proxySupervisor(req, res) {
+    const ccPort = Number(process.env.CONTROL_CENTER_PORT || 8090);
+    const proxyReq = http.request({
+      hostname: '127.0.0.1', port: ccPort, path: req.url, method: req.method,
+      headers: { ...req.headers, host: `localhost:${ccPort}` }
+    }, (proxyRes) => {
+      res.writeHead(proxyRes.statusCode, proxyRes.headers);
+      proxyRes.pipe(res);
+    });
+    proxyReq.on('error', () => {
+      if (!res.headersSent) {
+        res.writeHead(502, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Control center supervisor unavailable' }));
+      }
+    });
+    req.pipe(proxyReq);
+  }
+  server.get('/api/services', proxySupervisor);
+  server.post('/api/services/start-all', proxySupervisor);
+  server.post('/api/services/stop-all', proxySupervisor);
+  server.post('/api/services/:id/start', proxySupervisor);
+  server.post('/api/services/:id/stop', proxySupervisor);
+  server.post('/api/services/:id/restart', proxySupervisor);
+  server.get('/api/logs/stream', proxySupervisor);
 
   server.get('/admin/login', async (req, res) => {
     if (security.ownerSession(req)) return redirect(res, '/admin');

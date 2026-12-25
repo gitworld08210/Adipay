@@ -193,13 +193,12 @@ export class CheckoutServer {
         return;
       }
 
-      // Admin panel proxy: /admin and /admin/* -> Merchant Admin (6001).
-      // Admin-only API paths it serves itself also go there; the rest of
-      // /api/* keeps going to the Payment Core API below.
-      if (pathname === '/admin' || pathname.startsWith('/admin/') ||
-          pathname.startsWith('/api/services') || pathname === '/api/logs/stream' ||
-          pathname === '/api/admin/tickets') {
-        const adminPort = Number(process.env.MERCHANT_ADMIN_PORT || 6001);
+      // Admin panel proxy: /admin and /admin/* -> Payment Core API (6100),
+      // which serves the dashboard behind the owner sign-in gate
+      // (/admin/login). /api/services, /api/logs/* and every other /api/*
+      // also go to 6100 below, where the guard requires a session.
+      if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+        const adminPort = Number(process.env.PAYMENT_API_PORT || 6100);
         const proxyReq = http.request({
           hostname: '127.0.0.1',
           port: adminPort,

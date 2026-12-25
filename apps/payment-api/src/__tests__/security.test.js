@@ -441,7 +441,7 @@ describe('admin website (served by the gateway itself)', () => {
   test('the login page and the SSO landing page are public but carry no secrets', async () => {
     const login = await t.request('/admin/login');
     assert.equal(login.status, 200);
-    assert.match(String(login.body), /Owner sign in/);
+    assert.match(String(login.body), /Admin sign in/);
     const sso = await t.request('/admin/sso');
     assert.equal(sso.status, 200);
     // the SSO page reads the token from the URL fragment (never sent to a server)
