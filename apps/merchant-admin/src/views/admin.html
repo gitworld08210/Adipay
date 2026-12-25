@@ -2815,6 +2815,14 @@
                 (HMAC-SHA256 Signing)</label>
               <input id="settingWebhookSecret" type="text" readonly
                 style="width:100%; color:#94a3b8; font-family:monospace;" />
+              <span style="font-size:0.72rem; color:var(--text-muted); display:block; margin-top:0.25rem;">The secret
+                is shown only once when generated. Copy it into the receiving system right away.</span>
+              <div style="display:flex; gap:0.5rem; margin-top:0.6rem; flex-wrap:wrap;">
+                <button class="btn btn-secondary" id="generateWebhookSecretBtn" type="button"
+                  onclick="generateWebhookSecret()">🔑 Generate webhook secret</button>
+                <button class="btn btn-secondary" id="copyWebhookSecretBtn" type="button" hidden
+                  onclick="copyWebhookSecret()">📋 Copy secret</button>
+              </div>
             </div>
 
             <button class="btn btn-primary" style="width:auto; align-self:flex-start;"
@@ -5038,6 +5046,35 @@
         if (tok2 && data.enrollmentToken) tok2.textContent = data.enrollmentToken;
       } catch (e) {
         box.innerHTML = '<span style="font-size:0.75rem; color:#ef4444;">Failed to load QR</span>';
+      }
+    }
+
+    async function generateWebhookSecret() {
+      if (!confirm('Generate a new webhook secret? The old secret will stop working immediately.')) return;
+      const btn = document.getElementById('generateWebhookSecretBtn');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/admin/webhook-secret/rotate`, { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.webhookSecret) throw new Error(data.error || 'Could not generate secret');
+        const input = document.getElementById('settingWebhookSecret');
+        if (input) input.value = data.webhookSecret;
+        const copyBtn = document.getElementById('copyWebhookSecretBtn');
+        if (copyBtn) copyBtn.hidden = false;
+        showAdminToast('New webhook secret generated. Copy it now — it will not be shown again.');
+      } catch (e) {
+        showAdminToast(e.message || 'Could not generate secret');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function copyWebhookSecret() {
+      const input = document.getElementById('settingWebhookSecret');
+      if (input && input.value) {
+        navigator.clipboard.writeText(input.value).then(() => {
+          showAdminToast('Webhook secret copied!');
+        });
       }
     }
 
