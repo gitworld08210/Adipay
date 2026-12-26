@@ -5831,6 +5831,17 @@
         loadQrSvg();
       }
 
+      // Keep the UPI button on the exact same URI the QR encodes.
+      if (data.upiUri) {
+        const upiBtn = document.getElementById('upiIntentBtn');
+        if (upiBtn) {
+          upiBtn.setAttribute('data-upi-scheme', data.upiUri);
+          upiBtn.href = data.upiUri.startsWith('upi://')
+            ? 'intent://' + data.upiUri.slice('upi://'.length) + '#Intent;scheme=upi;action=android.intent.action.VIEW;end'
+            : data.upiUri;
+        }
+      }
+
       // 7. Amount & Order IDs
       if (data.amount) {
         const formatted = `₹${data.amount}`;
@@ -6949,10 +6960,17 @@
           e.preventDefault();
           var intentUrl = btn.getAttribute('href');
           var schemeUrl = btn.getAttribute('data-upi-scheme');
+          var appOpened = false;
+          var markOpened = function () { appOpened = true; };
+          document.addEventListener('visibilitychange', markOpened, { once: true });
+          window.addEventListener('pagehide', markOpened, { once: true });
           window.location.href = intentUrl;
           setTimeout(function () {
-            if (!document.hidden && schemeUrl) window.location.href = schemeUrl;
-          }, 1200);
+            // Only fall back if the UPI app never came to front.
+            // Firing again while the user is inside the UPI app
+            // interrupts the payment.
+            if (!appOpened && !document.hidden && schemeUrl) window.location.href = schemeUrl;
+          }, 2500);
         });
       })();
     </script>

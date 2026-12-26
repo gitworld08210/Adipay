@@ -116,8 +116,12 @@ export class CheckoutServer {
     // the hand-off form payment gateways use on mobile web. A bare
     // upi:// anchor makes several UPI apps loop through their
     // gallery-QR notice + bank-select screens without completing.
+    // Button URI must match the QR URI exactly (same pa/pn/am/tn):
+    // payeeName (account holder), note = orderId, no extra params.
+    // A UUID note or generic merchant name makes some UPI apps
+    // reject the payment even though the QR works.
     const upiUri = state?.upiUri ||
-      `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent(merchantName)}&am=${encodeURIComponent(state?.amount || '0.00')}&cu=INR&tn=${encodeURIComponent(paymentId)}`;
+      `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent(state?.payeeName || merchantName)}&am=${encodeURIComponent(state?.amount || '0.00')}&tn=${encodeURIComponent(orderId)}`;
     const intentUri = upiUri.startsWith('upi://')
       ? 'intent://' + upiUri.slice('upi://'.length) +
         '#Intent;scheme=upi;action=android.intent.action.VIEW;end'
