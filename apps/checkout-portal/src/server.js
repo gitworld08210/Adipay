@@ -124,6 +124,7 @@ export class CheckoutServer {
       : upiUri;
     const intentAttr = intentUri.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
     html = html.replaceAll('{{UPI_URI}}', intentAttr);
+    html = html.replaceAll('{{UPI_SCHEME_URI}}', upiUri.replaceAll('&', '&amp;').replaceAll('"', '&quot;'));
     html = html.replaceAll('{{LOGO_URL}}', logoUrl);
     html = html.replaceAll('{{SIDEBAR_NOTICE}}', sidebarNotice);
     html = html.replaceAll('{{COUNTER_INSTRUCTIONS}}', counterInstructions);

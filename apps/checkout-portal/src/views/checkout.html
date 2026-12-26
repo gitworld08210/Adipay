@@ -3588,6 +3588,13 @@
                   </div>
                 </div>
 
+                <!-- UPI App Intent (mobile first): one tap opens the payer's UPI app prefilled.
+                     QR below is only for scanning from another phone. -->
+                <a id="upiIntentBtn" href="{{UPI_URI}}" data-upi-scheme="{{UPI_SCHEME_URI}}" class="ypg-intent-btn" style="min-height:64px;margin:0 0 14px;">
+                  <span class="ypg-intent-btn-title" style="font-size:18px;">Pay ₹{{AMOUNT}} with UPI app</span>
+                </a>
+                <div style="text-align:center;font-size:12.5px;color:#65748B;margin:-6px 0 14px;">GPay, PhonePe, Paytm — amount prefilled. QR is for another phone.</div>
+
                 <!-- Core UPI QR Card -->
                 <div class="ypg-qr-card-container">
                   <!-- Left: QR Box -->
@@ -3601,10 +3608,6 @@
 
                   </div>
                 </div>
-                <!-- UPI App Intent (mobile): one tap opens the payer's UPI app prefilled -->
-                <a id="upiIntentBtn" href="{{UPI_URI}}" class="ypg-intent-btn">
-                  <span class="ypg-intent-btn-title">Pay ₹{{AMOUNT}} using UPI App</span>
-                </a>
 
               </div>
 
@@ -6935,6 +6938,24 @@
     loadState();
     connectSse();
   </script>
-</body>
+    <script>
+      // UPI button: Android intent first; if the page is still visible
+      // shortly after (in-app WebView blocking intent://), fall back to
+      // the bare upi:// scheme so a UPI app still opens prefilled.
+      (function () {
+        var btn = document.getElementById('upiIntentBtn');
+        if (!btn) return;
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          var intentUrl = btn.getAttribute('href');
+          var schemeUrl = btn.getAttribute('data-upi-scheme');
+          window.location.href = intentUrl;
+          setTimeout(function () {
+            if (!document.hidden && schemeUrl) window.location.href = schemeUrl;
+          }, 1200);
+        });
+      })();
+    </script>
+  </body>
 
 </html>
