@@ -6048,17 +6048,31 @@
           } catch (e) { }
 
           const btnReturn = document.getElementById('btnReturnStore') || document.getElementById('btnReturnToStore');
+          // Only a merchant return URL on a DIFFERENT origin is honoured.
+          // A return URL pointing back at this gateway host (e.g. /admin)
+          // must never be followed — the app is opened instead.
+          const safeReturnUrl = (() => {
+            if (!data.returnUrl) return null;
+            try {
+              const u = new URL(data.returnUrl, window.location.href);
+              if (u.origin === window.location.origin) return null;
+              if (u.pathname.startsWith('/admin')) return null;
+              return u.href;
+            } catch (e) { return null; }
+          })();
+          const appIntentUrl = 'intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.oneleven.app;end';
           const goBackToApp = () => {
             try { window.parent.postMessage({ event: 'youpi.modal_close', action: 'payment_success' }, '*'); } catch (e) { }
-            if (data.returnUrl) { window.location.href = data.returnUrl; return; }
-            // No return URL (app top-up): open the Oneleven app directly.
-            window.location.href = 'intent://#Intent;package=com.oneleven.app;end';
-            setTimeout(() => { try { window.close(); } catch (e) { } }, 600);
+            if (safeReturnUrl) { window.location.href = safeReturnUrl; return; }
+            // App top-up: open Oneleven directly. Never window.close():
+            // closing this tab reveals whatever tab sits behind it
+            // (the admin panel), which looks like a wrong redirect.
+            window.location.href = appIntentUrl;
           };
           if (btnReturn) {
             btnReturn.hidden = false;
             btnReturn.textContent = 'Back to Oneleven';
-            btnReturn.href = data.returnUrl || 'intent://#Intent;package=com.oneleven.app;end';
+            btnReturn.href = safeReturnUrl || appIntentUrl;
             btnReturn.onclick = (e) => { e.preventDefault(); goBackToApp(); };
           }
           if (!window.__successRedirectDone) {
