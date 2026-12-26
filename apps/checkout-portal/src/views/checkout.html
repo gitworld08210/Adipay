@@ -3593,7 +3593,7 @@
                 <a id="upiIntentBtn" href="{{UPI_URI}}" data-upi-scheme="{{UPI_SCHEME_URI}}" class="ypg-intent-btn" style="min-height:64px;margin:0 0 14px;">
                   <span class="ypg-intent-btn-title" style="font-size:18px;">Pay ₹{{AMOUNT}} with UPI app</span>
                 </a>
-                <div style="text-align:center;font-size:12.5px;color:#65748B;margin:-6px 0 14px;">GPay, PhonePe, Paytm — amount prefilled. QR is for another phone.</div>
+                <div style="text-align:center;font-size:12.5px;color:#65748B;margin:-6px 0 14px;">GPay, PhonePe, Paytm — amount prefilled. If your UPI app blocks this, scan the QR below or try another UPI app.</div>
 
                 <!-- Core UPI QR Card -->
                 <div class="ypg-qr-card-container">
@@ -5835,10 +5835,18 @@
       if (data.upiUri) {
         const upiBtn = document.getElementById('upiIntentBtn');
         if (upiBtn) {
-          upiBtn.setAttribute('data-upi-scheme', data.upiUri);
-          upiBtn.href = data.upiUri.startsWith('upi://')
-            ? 'intent://' + data.upiUri.slice('upi://'.length) + '#Intent;scheme=upi;action=android.intent.action.VIEW;end'
-            : data.upiUri;
+          // Clean intent: plain word note only, no session code —
+          // long codes trip UPI risk policies on personal VPAs.
+          let cleanUri = data.upiUri;
+          try {
+            const u = new URL(data.upiUri);
+            u.searchParams.set('tn', 'Oneleven');
+            cleanUri = u.toString();
+          } catch (e) { }
+          upiBtn.setAttribute('data-upi-scheme', cleanUri);
+          upiBtn.href = cleanUri.startsWith('upi://')
+            ? 'intent://' + cleanUri.slice('upi://'.length) + '#Intent;scheme=upi;action=android.intent.action.VIEW;end'
+            : cleanUri;
         }
       }
 

@@ -120,8 +120,19 @@ export class CheckoutServer {
     // payeeName (account holder), note = orderId, no extra params.
     // A UUID note or generic merchant name makes some UPI apps
     // reject the payment even though the QR works.
-    const upiUri = state?.upiUri ||
-      `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent(state?.payeeName || merchantName)}&am=${encodeURIComponent(state?.amount || '0.00')}&tn=${encodeURIComponent(orderId)}`;
+    // Intent link stays clean: pa/pn/am + a plain word note only.
+    // Long session/order codes in the note trip UPI risk policies
+    // (Paytm Protect blocks intent payments to personal VPAs);
+    // the QR keeps the full note for matching.
+    const cleanUpiUri = (uri) => {
+      try {
+        const u = new URL(uri);
+        u.searchParams.set('tn', 'Oneleven');
+        return u.toString();
+      } catch { return uri; }
+    };
+    const upiUri = cleanUpiUri(state?.upiUri ||
+      `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent(state?.payeeName || merchantName)}&am=${encodeURIComponent(state?.amount || '0.00')}`);
     const intentUri = upiUri.startsWith('upi://')
       ? 'intent://' + upiUri.slice('upi://'.length) +
         '#Intent;scheme=upi;action=android.intent.action.VIEW;end'
