@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { fork } from 'node:child_process';
 import path from 'node:path';
@@ -158,9 +159,20 @@ export class ProcessManager extends EventEmitter {
     const hasEnvArg = process.execArgv.some(arg => arg.startsWith('--env-file'));
     const execArgv = (!hasEnvArg && fs.existsSync(envFile)) ? [`--env-file=${envFile}`] : [];
 
+    // Every child must share one observer signing secret, or payment-api
+    // rejects the Gmail observer's signed credential reads with 401. A stale
+    // or empty .env value must not override the supervisor's secret.
+    if (!process.env.OBSERVER_INGEST_SECRET || process.env.OBSERVER_INGEST_SECRET.length < 32) {
+      process.env.OBSERVER_INGEST_SECRET = crypto.randomBytes(32).toString('hex');
+    }
+    const childEnv = { ...process.env, ...freshEnv, PORT: svc.port.toString() };
+    if (!childEnv.OBSERVER_INGEST_SECRET || childEnv.OBSERVER_INGEST_SECRET.length < 32) {
+      childEnv.OBSERVER_INGEST_SECRET = process.env.OBSERVER_INGEST_SECRET;
+    }
+
     const child = fork(svc.script, [], {
       execArgv: [...process.execArgv, ...execArgv],
-      env: { ...process.env, ...freshEnv, PORT: svc.port.toString() },
+      env: childEnv,
       stdio: ['ignore', 'pipe', 'pipe', 'ipc']
     });
 

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +22,17 @@ try {
     process.loadEnvFile(rootEnv);
   }
 } catch {}
+
+// Internal observer signing secret: payment-api only serves the saved Gmail
+// credentials to a request signed with OBSERVER_INGEST_SECRET, and the Gmail
+// observer signs with the same value. Hosts that never set it (e.g. Railway)
+// left every internal read at 401, so the OAuth callback saw no credentials
+// even though the admin panel had them saved. All services are children of
+// this process and inherit its env, so generate one per boot when missing.
+if (!process.env.OBSERVER_INGEST_SECRET || process.env.OBSERVER_INGEST_SECRET.length < 32) {
+  process.env.OBSERVER_INGEST_SECRET = crypto.randomBytes(32).toString('hex');
+  console.log('[✓] OBSERVER_INGEST_SECRET not set — generated an internal one for this boot.');
+}
 
 console.log('====================================================');
 console.log('🚀 Starting YOUPI PG V2 — Production Gateway');

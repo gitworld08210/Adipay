@@ -90,9 +90,17 @@ export function loadSecurityConfig(env = process.env) {
   if (!passwordHash && plainPassword && plainPassword.length < 8) problems.push('ADMIN_PASSWORD must be at least 8 characters.');
   if (!passwordHash && WEAK_VALUES.has(plainPassword)) problems.push('ADMIN_PASSWORD is a known default value.');
 
-  const observerSecret = env.OBSERVER_INGEST_SECRET || '';
-  if (observerSecret && observerSecret.length < 32) problems.push('OBSERVER_INGEST_SECRET must be at least 32 characters.');
+  let observerSecret = env.OBSERVER_INGEST_SECRET || '';
   if (WEAK_VALUES.has(observerSecret)) problems.push('OBSERVER_INGEST_SECRET is a known default value.');
+  if (!observerSecret || observerSecret.length < 32) {
+    // The observer secret only signs internal service-to-service calls; the
+    // supervisor normally generates one per boot and shares it with every
+    // child. If this process was started without one, mint an ephemeral
+    // secret instead of rejecting every observer read as NOT_CONFIGURED
+    // (that silently broke the Gmail OAuth callback credential lookup).
+    observerSecret = randomToken(32);
+    if (env === process.env) process.env.OBSERVER_INGEST_SECRET = observerSecret;
+  }
 
   return {
     production,

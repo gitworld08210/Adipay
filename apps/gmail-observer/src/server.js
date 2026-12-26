@@ -111,6 +111,8 @@ export class GmailObserverServer {
               const credData = await credRes.json();
               clientId = credData.clientId || credData.gmailConfig?.clientId || '';
               clientSecret = credData.clientSecret || credData.gmailConfig?.clientSecret || '';
+            } else {
+              console.warn(`[Gmail Observer] Credential read failed with HTTP ${credRes.status}`);
             }
           } catch (e) {
             console.warn('[Gmail Observer] Failed to fetch credentials from Payment API:', e.message);
