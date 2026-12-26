@@ -224,6 +224,35 @@ export class CheckoutServer {
         return;
       }
 
+      // Gmail OAuth proxy: /oauth/* -> Gmail Observer (6003), so the
+      // Google redirect lands on this public host.
+      if (pathname === '/oauth' || pathname.startsWith('/oauth/')) {
+        const gmailPort = Number(process.env.GMAIL_OBSERVER_PORT || 6003);
+        const proxyReq = http.request({
+          hostname: '127.0.0.1',
+          port: gmailPort,
+          path: req.url,
+          method: req.method,
+          headers: {
+            ...req.headers,
+            host: `localhost:${gmailPort}`,
+            'x-forwarded-host': req.headers.host || '',
+            'x-forwarded-proto': req.headers['x-forwarded-proto'] || 'https'
+          }
+        }, (proxyRes) => {
+          res.writeHead(proxyRes.statusCode, proxyRes.headers);
+          proxyRes.pipe(res);
+        });
+        proxyReq.on('error', (err) => {
+          if (!res.headersSent) {
+            res.writeHead(502, { 'Content-Type': 'text/plain' });
+            res.end('Gmail observer unavailable');
+          }
+        });
+        req.pipe(proxyReq);
+        return;
+      }
+
       // Health
       if (pathname === '/health') {
         res.writeHead(200, { 'Content-Type': 'application/json' });

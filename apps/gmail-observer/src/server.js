@@ -71,7 +71,7 @@ export class GmailObserverServer {
             : (process.env.GMAIL_CLIENT_ID || 'mock-youpi-client-id.apps.googleusercontent.com');
         }
 
-        const finalRedirectUri = 'https://pay-gmail.gauravtesting.online/oauth/callback';
+        const finalRedirectUri = process.env.GMAIL_REDIRECT_URI || 'https://adipay-production.up.railway.app/oauth/callback';
         const scope = encodeURIComponent('https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/userinfo.email');
         const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(finalRedirectUri)}&response_type=code&scope=${scope}&access_type=offline&prompt=consent&include_granted_scopes=true`;
 
@@ -134,8 +134,8 @@ export class GmailObserverServer {
             return;
           }
 
-          const redirectUri = 'https://pay-gmail.gauravtesting.online/oauth/callback';
-          console.log(`[Gmail Observer] Exchanging OAuth code for tokens with Client ID: ${clientId.substring(0, 15)}... and Redirect URI: ${redirectUri}`);
+          const redirectUri = process.env.GMAIL_REDIRECT_URI || 'https://adipay-production.up.railway.app/oauth/callback';
+          console.log('[Gmail Observer] Exchanging OAuth code for tokens');
 
           const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
             method: 'POST',
@@ -321,7 +321,7 @@ export class GmailObserverServer {
                   timestamp: Date.now()
                 };
                 try { localStorage.setItem('youpi_gmail_oauth_result', JSON.stringify(payload)); } catch(e) {}
-                try { if (window.opener) window.opener.postMessage(payload, '*'); } catch(e) {}
+                try { if (window.opener) window.opener.postMessage(payload, window.location.origin); } catch(e) {}
                 function finishAndClose() {
                   try { if (window.opener && window.opener.fetchGmailCredentials) window.opener.fetchGmailCredentials(); } catch(e) {}
                   window.close();
