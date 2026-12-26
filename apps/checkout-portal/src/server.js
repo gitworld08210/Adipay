@@ -68,7 +68,7 @@ export class CheckoutServer {
     const rawAppName = state?.branding?.appName || 'Oneleven';
     const appName = /youpi|adipay/i.test(rawAppName) ? 'Oneleven' : rawAppName;
     const primaryColor = state?.branding?.primaryColor || '#0b63e5';
-    const merchantName = state?.merchantName || 'Merchant Checkout';
+    const merchantName = (!state?.merchantName || /^(merchant|merchant name|merchant checkout)$/i.test(state.merchantName)) ? appName : state.merchantName;
     const orderId = state?.orderId || '';
     const logoUrl = state?.branding?.logoUrl || '';
     const sidebarNotice = state?.branding?.sidebarNotice || 'Fast & Secure 256-Bit Encrypted Payments';

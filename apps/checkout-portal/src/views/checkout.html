@@ -3118,7 +3118,7 @@
     .ypg-details-drawer{border-radius:20px 20px 0 0;border-top:1.5px solid #dbe7f7}
     .ypg-details-row{padding:11px 0;border-bottom:1px solid #eef4fd;color:#475569}
     .ypg-toast{background:#0a1f44;color:#fff;border-radius:999px;box-shadow:0 12px 30px rgba(10,31,68,.3)}
-    @media(max-width:600px){.ypg-qr-image-box{width:min(248px,72vw);height:min(248px,72vw)}.ypg-bottom-price{font-size:24px}}
+    @media(max-width:600px){.ypg-qr-image-box{width:min(248px,72vw);height:min(248px,72vw)}.ypg-bottom-price{font-size:24px}#viewSuccessContent{padding:16px 4px}.ypg-success-box{width:100%;min-height:72vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 22px;border-radius:26px}.ypg-success-title{font-size:28px}.ypg-success-amount{font-size:48px}.btn-return-merchant{width:100%;min-height:58px;font-size:17px}}
     @media print{body{background:#fff}.ypg-header,.ypg-sticky-footer,.ypg-method-selector-bar{display:none!important}.ypg-wrapper{box-shadow:none;border:none;max-width:100%}}
   </style>
 </head>
@@ -3200,7 +3200,7 @@
         </div>
 
         <!-- User Identity Row -->
-        <div class="ypg-pc-row-btn" id="pcCustomerProfileRow" onclick="toggleAccountMenu(event)">
+        <div class="ypg-pc-row-btn" id="pcCustomerProfileRow" style="display:none" onclick="toggleAccountMenu(event)">
           <div class="ypg-pc-row-left">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
@@ -3824,7 +3824,7 @@
                       style="word-break:break-all; font-family:monospace; color:#2563eb; margin-top:3px; font-size:11px;"
                       id="successCodDevApiUrl"></div>
                   </div>
-                  <a href="javascript:void(0)" class="btn-return-merchant" id="btnReturnStore">Return to Merchant</a>
+                  <a href="javascript:void(0)" class="btn-return-merchant" id="btnReturnStore">Back to Oneleven</a><div id="successRedirectNote" style="font-size:12px;color:var(--ypg-text-muted);margin-top:12px;"></div>
                 </div>
               </div>
 
@@ -4975,14 +4975,14 @@
       const pcCustomerText = document.getElementById('pcCustomerProfileText');
       if (pcCustomerText) {
         if (!cust) {
-          pcCustomerText.textContent = 'Using as Guest User';
+          pcCustomerText.closest('#pcCustomerProfileRow')?.style.setProperty('display','none');
           return;
         }
         const name = cust.fullName || cust.name || cust.customerName || '';
         const phone = cust.mobileNumber || cust.phoneNumber || '';
         const clean = phone ? String(phone).replace(/^\+91/, '').replace(/\D/g, '').slice(-10) : '';
         if (name && clean) {
-          pcCustomerText.textContent = `Using as ${name} (+91 ${clean})`;
+          pcCustomerText.closest('#pcCustomerProfileRow')?.style.removeProperty('display'); pcCustomerText.textContent = `Using as ${name} (+91 ${clean})`;
         } else if (name) {
           pcCustomerText.textContent = `Using as ${name}`;
         } else if (clean) {
@@ -4990,7 +4990,7 @@
         } else if (cust.email) {
           pcCustomerText.textContent = `Using as ${cust.email}`;
         } else {
-          pcCustomerText.textContent = 'Using as Guest User';
+          pcCustomerText.closest('#pcCustomerProfileRow')?.style.setProperty('display','none');
         }
       }
     }
@@ -5640,8 +5640,8 @@
     function renderState(data) {
       state = data;
       const b = data.branding || {};
-      const appName = b.appName || 'YouPI PG';
-      const merchantName = data.merchantName || 'Merchant Checkout';
+      const appName = /youpi|adipay/i.test(b.appName || '') || !b.appName ? 'Oneleven' : b.appName;
+      const merchantName = (!data.merchantName || /^(merchant|merchant name|merchant checkout)$/i.test(data.merchantName)) ? appName : data.merchantName;
 
       // 1. Dynamic Title
       document.title = `${merchantName} · ${appName} Checkout`;
@@ -5650,11 +5650,11 @@
       applyDynamicTheme(b);
 
       // 3. Merchant Name & Avatar
-      if (data.merchantName) {
+      {
         const nameEl = document.getElementById('headerMerchantName');
-        if (nameEl) nameEl.textContent = data.merchantName;
+        if (nameEl) nameEl.textContent = merchantName;
         const letterEl = document.getElementById('merchantAvatarLetter');
-        if (letterEl) letterEl.textContent = data.merchantName.charAt(0).toUpperCase();
+        if (letterEl) letterEl.textContent = merchantName.charAt(0).toUpperCase();
       }
 
       // 4. Verified Trust Badge
@@ -5693,7 +5693,7 @@
 
       // Update PC Sidebar Details & Whitelabeling
       const pcMerchant = document.getElementById('pcMerchantName');
-      if (pcMerchant) pcMerchant.textContent = data.merchantName || 'Merchant Name';
+      if (pcMerchant) pcMerchant.textContent = merchantName;
       const pcPrice = document.getElementById('pcPriceSummaryAmount');
       if (pcPrice && data.amount) pcPrice.textContent = `₹${data.amount}`;
       const pcAppBrand = document.getElementById('pcAppNameBrand');
@@ -5712,7 +5712,7 @@
         if (pcLogoImg) pcLogoImg.style.display = 'none';
         if (pcLetterSpan) {
           pcLetterSpan.style.display = 'block';
-          pcLetterSpan.textContent = (data.merchantName || 'M').charAt(0).toUpperCase();
+          pcLetterSpan.textContent = merchantName.charAt(0).toUpperCase();
         }
       }
 
@@ -5739,7 +5739,7 @@
         } else {
           pcSocialWrap.style.display = 'flex';
           if (pcSocialProof) {
-            pcSocialProof.textContent = b.subbannerText || b.sidebarNotice || `500+ orders last month from ${data.merchantName || 'Merchant'}`;
+            pcSocialProof.textContent = b.subbannerText || b.sidebarNotice || `500+ orders last month from ${merchantName}`;
           }
         }
       }
@@ -5752,7 +5752,7 @@
           const mobile = c.mobileNumber || c.phoneNumber || '';
           const clean = mobile ? String(mobile).replace(/^\+91/, '').replace(/\D/g, '').slice(-10) : '';
           if (name && clean) {
-            pcCustomerText.textContent = `Using as ${name} (+91 ${clean})`;
+            pcCustomerText.closest('#pcCustomerProfileRow')?.style.removeProperty('display'); pcCustomerText.textContent = `Using as ${name} (+91 ${clean})`;
           } else if (name) {
             pcCustomerText.textContent = `Using as ${name}`;
           } else if (clean) {
@@ -5760,14 +5760,14 @@
           } else if (c.email) {
             pcCustomerText.textContent = `Using as ${c.email}`;
           } else {
-            pcCustomerText.textContent = 'Using as Guest User';
+            pcCustomerText.closest('#pcCustomerProfileRow')?.style.setProperty('display','none');
           }
         } else {
-          pcCustomerText.textContent = 'Using as Guest User';
+          pcCustomerText.closest('#pcCustomerProfileRow')?.style.setProperty('display','none');
         }
       }
       document.querySelectorAll('.cancelMerchantNameSpan').forEach(el => {
-        el.textContent = data.merchantName || 'Merchant';
+        el.textContent = merchantName;
       });
 
       // Update UPI Server Health Indicator (3-Tier Model: Green, Yellow, Red)
@@ -6034,7 +6034,7 @@
             }
           } else {
             if (titleEl) titleEl.textContent = 'Payment Successful!';
-            if (descEl) descEl.textContent = 'Your payment was automatically verified by YouPI PG banking observers.';
+            if (descEl) descEl.textContent = 'Your payment was verified. Returning to Oneleven…';
             if (codApiBox) codApiBox.style.display = 'none';
           }
 
@@ -6048,14 +6048,29 @@
           } catch (e) { }
 
           const btnReturn = document.getElementById('btnReturnStore') || document.getElementById('btnReturnToStore');
-          if (btnReturn && data.returnUrl) {
+          const goBackToApp = () => {
+            try { window.parent.postMessage({ event: 'youpi.modal_close', action: 'payment_success' }, '*'); } catch (e) { }
+            if (data.returnUrl) { window.location.href = data.returnUrl; return; }
+            // No return URL (app top-up): open the Oneleven app directly.
+            window.location.href = 'intent://#Intent;package=com.oneleven.app;end';
+            setTimeout(() => { try { window.close(); } catch (e) { } }, 600);
+          };
+          if (btnReturn) {
             btnReturn.hidden = false;
-            btnReturn.href = data.returnUrl;
-            if (window.parent === window) {
-              setTimeout(() => { window.location.href = data.returnUrl; }, 2000);
-            }
-          } else if (btnReturn) {
-            btnReturn.hidden = true;
+            btnReturn.textContent = 'Back to Oneleven';
+            btnReturn.href = data.returnUrl || 'intent://#Intent;package=com.oneleven.app;end';
+            btnReturn.onclick = (e) => { e.preventDefault(); goBackToApp(); };
+          }
+          if (!window.__successRedirectDone) {
+            window.__successRedirectDone = true;
+            const note = document.getElementById('successRedirectNote');
+            let left = 3;
+            if (note) note.textContent = 'Returning to Oneleven in ' + left + 's…';
+            const tick = setInterval(() => {
+              left -= 1;
+              if (note && left > 0) note.textContent = 'Returning to Oneleven in ' + left + 's…';
+              if (left <= 0) { clearInterval(tick); goBackToApp(); }
+            }, 1000);
           }
           return;
         }
