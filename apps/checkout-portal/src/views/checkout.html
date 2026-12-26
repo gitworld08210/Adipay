@@ -4314,6 +4314,15 @@
       }
     }
 
+    // Oneleven app return. Deep link intent with this very page as the
+    // browser fallback: if the app cannot open, the user stays on this
+    // screen. Never Play Store, never the gateway home/admin.
+    function appReturnUrl() {
+      const fb = window.location.href.split('#')[0] + (window.location.search ? '&' : '?') + 'appreturn=1';
+      return 'intent://wallet#Intent;scheme=oneleven;package=com.oneleven.app;S.browser_fallback_url=' + encodeURIComponent(fb) + ';end';
+    }
+    function appReturnTried() { return window.location.search.includes('appreturn=1'); }
+
     // Failure redirect URL resolver
     function getFailedRedirectUrl() {
       const orderId = state?.orderId || '';
@@ -4333,7 +4342,7 @@
       }
 
       const query = `orderId=${encodeURIComponent(orderId)}&reason=${encodeURIComponent(reason)}&paymentId=${encodeURIComponent(paymentId)}`;
-      return baseOrigin ? `${baseOrigin}/order-failed?${query}` : `/order-failed?${query}`;
+      return (baseOrigin && baseOrigin !== window.location.origin) ? `${baseOrigin}/order-failed?${query}` : appReturnUrl();
     }
 
     // Store return URL resolver (used when user cancels payment or returns to merchant store)
@@ -4370,7 +4379,7 @@
       if (window.location.port === '7000' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
         return 'http://localhost:5000/';
       }
-      return '/';
+      return appReturnUrl();
     }
 
     // Retry / Close on Expired or Failed session
@@ -5972,11 +5981,11 @@
           const titleEl = document.getElementById('failedTitleText');
           if (titleEl) titleEl.textContent = 'Payment Cancelled';
           const descEl = document.getElementById('failedDescriptionText');
-          if (descEl) descEl.textContent = 'You cancelled this payment session. Click below to return to the store.';
+          if (descEl) descEl.textContent = 'You cancelled this payment session. Returning to Oneleven…';
 
           const btnAction = document.getElementById('btnFailedAction');
           if (btnAction) {
-            btnAction.textContent = 'Back to Store';
+            btnAction.textContent = 'Back to Oneleven';
             btnAction.onclick = () => {
               const storeUrl = getStoreReturnUrl();
               const isEmbedded = (window.parent && window.parent !== window) || location.search.includes('embedded=1');
@@ -5993,6 +6002,10 @@
                 window.history.back();
               }
             };
+          }
+          if (!window.__failRedirectDone && !appReturnTried()) {
+            window.__failRedirectDone = true;
+            setTimeout(() => { window.location.href = getFailedRedirectUrl(); }, 3000);
           }
           return;
         }
@@ -6021,8 +6034,12 @@
           }
           const btnAction = document.getElementById('btnFailedAction');
           if (btnAction) {
-            btnAction.textContent = isExpired ? 'Start New Payment' : 'Try Again';
-            btnAction.onclick = () => retryNewPayment();
+            btnAction.textContent = 'Back to Oneleven';
+            btnAction.onclick = () => { window.location.href = getFailedRedirectUrl(); };
+          }
+          if (!window.__failRedirectDone && !appReturnTried()) {
+            window.__failRedirectDone = true;
+            setTimeout(() => { window.location.href = getFailedRedirectUrl(); }, 3000);
           }
           return;
         }
@@ -6082,7 +6099,7 @@
               return u.href;
             } catch (e) { return null; }
           })();
-          const appIntentUrl = 'intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.oneleven.app;end';
+          const appIntentUrl = appReturnUrl();
           const goBackToApp = () => {
             try { window.parent.postMessage({ event: 'youpi.modal_close', action: 'payment_success' }, '*'); } catch (e) { }
             if (safeReturnUrl) { window.location.href = safeReturnUrl; return; }
@@ -6097,7 +6114,7 @@
             btnReturn.href = safeReturnUrl || appIntentUrl;
             btnReturn.onclick = (e) => { e.preventDefault(); goBackToApp(); };
           }
-          if (!window.__successRedirectDone) {
+          if (!window.__successRedirectDone && !appReturnTried()) {
             window.__successRedirectDone = true;
             const note = document.getElementById('successRedirectNote');
             let left = 3;
